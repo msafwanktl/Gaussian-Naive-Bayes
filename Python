@@ -1,0 +1,32 @@
+import math
+
+class GaussianNB:
+    def fit(self, X, y):
+        self.classes = set(y)
+        self.mean = {}
+        self.var = {}
+        self.priors = {}
+
+        for c in self.classes:
+            X_c = [x for x, label in zip(X, y) if label == c]
+            self.mean[c] = [sum(f)/len(f) for f in zip(*X_c)]
+            self.var[c] = [
+                sum((xi - m) ** 2 for xi in f) / len(f)
+                for f, m in zip(zip(*X_c), self.mean[c])
+            ]
+            self.priors[c] = len(X_c) / len(X)
+
+    def gaussian(self, x, mean, var):
+        return (1 / math.sqrt(2 * math.pi * var)) * math.exp(-((x - mean) ** 2) / (2 * var))
+
+    def predict(self, X):
+        predictions = []
+        for x in X:
+            posteriors = {}
+            for c in self.classes:
+                log_prob = math.log(self.priors[c])
+                for i in range(len(x)):
+                    log_prob += math.log(self.gaussian(x[i], self.mean[c][i], self.var[c][i]))
+                posteriors[c] = log_prob
+            predictions.append(max(posteriors, key=posteriors.get))
+        return predictions
